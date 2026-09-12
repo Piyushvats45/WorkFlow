@@ -9,6 +9,7 @@ import com.example.workflow.repository.CommentRepository;
 import com.example.workflow.repository.IssueRepository;
 import com.example.workflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,6 +31,7 @@ public class CommentService {
     }
 
     // Create comment
+    @Transactional
     public Comment createComment(
             Long issueId,
             Long userId,

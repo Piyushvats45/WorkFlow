@@ -2,6 +2,7 @@ package com.example.workflow.controller;
 
 import com.example.workflow.entity.User;
 import com.example.workflow.security.CustomUserDetails;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import com.example.workflow.dto.CommentRequest;
 import com.example.workflow.dto.CommentResponse;
@@ -40,7 +41,8 @@ public class CommentController {
                 request.getContent()
         );
 
-        return ResponseEntity.ok(toResponse(comment));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(comment));
     }
 
     // Get all comments of an issue

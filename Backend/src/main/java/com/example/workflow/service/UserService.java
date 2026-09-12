@@ -7,6 +7,7 @@ import com.example.workflow.exception.ResourceNotFoundException;
 import com.example.workflow.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -47,7 +48,7 @@ public class UserService {
     // Get all users
     public List<UserResponse> getAllUsers() {
 
-        return userRepository.findAll()
+        return userRepository.findByActiveTrue()
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -89,6 +90,7 @@ public class UserService {
 
 
     // Delete user
+    @Transactional
     public void deleteUser(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() ->

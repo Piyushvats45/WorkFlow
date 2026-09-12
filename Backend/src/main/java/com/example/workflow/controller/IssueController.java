@@ -2,6 +2,7 @@ package com.example.workflow.controller;
 
 import com.example.workflow.entity.User;
 import com.example.workflow.security.CustomUserDetails;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import com.example.workflow.dto.IssueRequest;
 import com.example.workflow.dto.IssueResponse;
@@ -33,7 +34,7 @@ public class IssueController {
 
         User user = userDetails.getUser();
 
-        return ResponseEntity.ok(
+        return ResponseEntity.status(HttpStatus.CREATED).body(
                 issueService.createIssue(request, user.getId())
         );
     }

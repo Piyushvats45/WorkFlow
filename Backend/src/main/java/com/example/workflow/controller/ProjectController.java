@@ -5,6 +5,7 @@ import com.example.workflow.dto.ProjectResponse;
 import com.example.workflow.dto.TransferOwnershipRequest;
 import com.example.workflow.service.ProjectService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.example.workflow.entity.User;
@@ -34,7 +35,7 @@ public class ProjectController {
 
         User user = userDetails.getUser();
 
-        return ResponseEntity.ok(
+        return ResponseEntity.status(HttpStatus.CREATED).body(
                 projectService.createProject(
                         request,
                         user.getId()

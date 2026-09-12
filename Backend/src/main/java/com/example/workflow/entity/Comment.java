@@ -1,24 +1,28 @@
 package com.example.workflow.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "issue_history")
+@Table(
+        name = "comments",
+        indexes = {
+                @Index(name = "idx_comment_issue", columnList = "issue_id")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class IssueHistory {
-
+public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String content;
 
     @ManyToOne
     @JoinColumn(name = "issue_id", nullable = false)
@@ -26,15 +30,10 @@ public class IssueHistory {
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
-    private User user;
-
-    @Column(nullable = false)
-    private String action;
-
-    private String oldValue;
-
-    private String newValue;
+    private User author;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 }

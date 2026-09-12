@@ -6,8 +6,10 @@ import com.example.workflow.entity.Role;
 import com.example.workflow.entity.User;
 import com.example.workflow.exception.ForbiddenException;
 import com.example.workflow.security.CustomUserDetails;
+import com.example.workflow.service.UserAuthorizationService;
 import com.example.workflow.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -19,9 +21,12 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final UserAuthorizationService userAuthorizationService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService,
+                          UserAuthorizationService userAuthorizationService) {
         this.userService = userService;
+        this.userAuthorizationService = userAuthorizationService;
     }
 
     // Create user
@@ -35,15 +40,10 @@ public class UserController {
 
         User user = userDetails.getUser();
 
-        if (user.getRole() != Role.ADMIN) {
-            throw new ForbiddenException(
-                    "Only admins can create users"
-            );
-        }
+        userAuthorizationService.validateAdmin(user);
 
-        return ResponseEntity.ok(
-                userService.createUser(request)
-        );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userService.createUser(request));
     }
 
     // Get all users
@@ -76,11 +76,7 @@ public class UserController {
 
         User user = userDetails.getUser();
 
-        if (user.getRole() != Role.ADMIN) {
-            throw new ForbiddenException(
-                    "Only admins can update users"
-            );
-        }
+        userAuthorizationService.validateAdmin(user);
 
         return ResponseEntity.ok(
                 userService.updateUser(id, request)
@@ -98,11 +94,7 @@ public class UserController {
 
         User user = userDetails.getUser();
 
-        if (user.getRole() != Role.ADMIN) {
-            throw new ForbiddenException(
-                    "Only admins can delete users"
-            );
-        }
+        userAuthorizationService.validateAdmin(user);
 
         userService.deleteUser(id);
 

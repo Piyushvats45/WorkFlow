@@ -12,6 +12,7 @@ import com.example.workflow.repository.IssueRepository;
 import com.example.workflow.repository.ProjectRepository;
 import com.example.workflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -21,15 +22,18 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final IssueRepository issueRepository;
+    private final ProjectAuthorizationService projectAuthorizationService;
 
     public ProjectService(
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            IssueRepository issueRepository
+            IssueRepository issueRepository,
+            ProjectAuthorizationService projectAuthorizationService
     ) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.issueRepository = issueRepository;
+        this.projectAuthorizationService = projectAuthorizationService;
     }
 
     // Create project
@@ -39,6 +43,12 @@ public class ProjectService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Owner not found")
                 );
+
+        if (!owner.isActive()) {
+            throw new ForbiddenException(
+                    "Inactive users cannot own projects"
+            );
+        }
 
         Project project = new Project();
 
@@ -87,19 +97,10 @@ public class ProjectService {
                         new ResourceNotFoundException("User not found")
                 );
 
-        if (user.getRole() == Role.DEVELOPER) {
-            throw new ForbiddenException(
-                    "Developers are not allowed to update projects"
-            );
-        }
-
-        if (user.getRole() == Role.MANAGER
-                && !project.getOwner().getId().equals(userId)) {
-
-            throw new ForbiddenException(
-                    "You can only update projects you own"
-            );
-        }
+        projectAuthorizationService.validateCanUpdateProject(
+                project,
+                user
+        );
 
         // ADMIN can update any project
 
@@ -118,32 +119,19 @@ public class ProjectService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Project not found")
                 );
-
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("User not found")
                 );
-        // =========================
+
         // AUTHORIZATION
-        // =========================
-        if (user.getRole() == Role.DEVELOPER) {
-            throw new ForbiddenException(
-                    "Developers are not allowed to delete projects"
-            );
-        }
+        projectAuthorizationService.validateCanDeleteProject(
+                project,
+                user
+        );
 
-        if (user.getRole() == Role.MANAGER
-                && !project.getOwner().getId().equals(userId)) {
-
-            throw new ForbiddenException(
-                    "You can only delete projects you own"
-            );
-        }
-        // =========================
         // CHECK ISSUES
-        // =========================
         long issueCount = issueRepository.countByProjectId(id);
-
         if (issueCount > 0) {
             throw new ConflictException(
                     "Cannot delete a project that contains issues"
@@ -152,6 +140,7 @@ public class ProjectService {
         projectRepository.delete(project);
     }
 
+    @Transactional
     public ProjectResponse transferOwnership(
             Long projectId,
             Long newOwnerId,
@@ -168,20 +157,10 @@ public class ProjectService {
                 );
 
         // Developer cannot transfer ownership
-        if (currentUser.getRole() == Role.DEVELOPER) {
-            throw new ForbiddenException(
-                    "Developers are not allowed to transfer project ownership"
-            );
-        }
-
-        // Manager can transfer only projects they own
-        if (currentUser.getRole() == Role.MANAGER
-                && !project.getOwner().getId().equals(currentUserId)) {
-
-            throw new ForbiddenException(
-                    "You can only transfer ownership of projects you own"
-            );
-        }
+        projectAuthorizationService.validateCanTransferOwnership(
+                project,
+                currentUser
+        );
 
         User newOwner = userRepository.findById(newOwnerId)
                 .orElseThrow(() ->

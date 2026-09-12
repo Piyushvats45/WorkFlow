@@ -7,7 +7,13 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "issues")
+@Table(
+        name = "issues",
+        indexes = {
+                @Index(name = "idx_issue_project", columnList = "project_id"),
+                @Index(name = "idx_issue_assignee", columnList = "assignee_id")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor

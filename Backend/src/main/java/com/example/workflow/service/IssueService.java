@@ -3,13 +3,12 @@ package com.example.workflow.service;
 import com.example.workflow.dto.IssueRequest;
 import com.example.workflow.dto.IssueResponse;
 import com.example.workflow.entity.*;
+import com.example.workflow.exception.ConflictException;
 import com.example.workflow.exception.ForbiddenException;
 import com.example.workflow.exception.ResourceNotFoundException;
-import com.example.workflow.repository.IssueHistoryRepository;
-import com.example.workflow.repository.IssueRepository;
-import com.example.workflow.repository.ProjectRepository;
-import com.example.workflow.repository.UserRepository;
+import com.example.workflow.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,20 +19,27 @@ public class IssueService {
     private final IssueRepository issueRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
+    private final IssueAuthorizationService issueAuthorizationService;
 
     public IssueService(
             IssueRepository issueRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            IssueHistoryRepository issueHistoryRepository
+            IssueHistoryRepository issueHistoryRepository,
+            CommentRepository commentRepository,
+            IssueAuthorizationService issueAuthorizationService
     ) {
         this.issueRepository = issueRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.issueHistoryRepository = issueHistoryRepository;
+        this.commentRepository = commentRepository;
+        this.issueAuthorizationService = issueAuthorizationService;
     }
 
     // Create Issue
+    @Transactional
     public IssueResponse createIssue(IssueRequest request, Long reporterId) {
 
         Project project = projectRepository.findById(request.getProjectId())
@@ -45,6 +51,8 @@ public class IssueService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Reporter not found")
                 );
+
+        issueAuthorizationService.validateCanCreateIssue(reporter);
 
         User assignee = null;
 
@@ -139,6 +147,7 @@ public class IssueService {
     }
 
     //Update issue
+    @Transactional
     public IssueResponse updateIssue(
             Long id,
             IssueRequest request,
@@ -149,68 +158,38 @@ public class IssueService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Issue not found")
                 );
-
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("User not found")
                 );
 
-        // =========================
         // AUTHORIZATION
         // =========================
 
-        // Manager can update only issues
-        // belonging to projects they own
-        if (user.getRole() == Role.MANAGER
-                && !issue.getProject().getOwner().getId().equals(userId)) {
-
-            throw new ForbiddenException(
-                    "You can only update issues in projects you own"
+        // Manager can update only issue belonging to projects they own
+        if (user.getRole() == Role.MANAGER) {
+            issueAuthorizationService.validateManagerCanUpdate(
+                    issue,
+                    userId
             );
         }
 
-        // Developer can update only issues assigned to them
         if (user.getRole() == Role.DEVELOPER) {
-
-            if (issue.getAssignee() == null
-                    || !issue.getAssignee().getId().equals(userId)) {
-
-                throw new ForbiddenException(
-                        "Developers can only update issues assigned to them"
-                );
-            }
-        }
-
-        // Developer cannot reassign an issue
-        if (user.getRole() == Role.DEVELOPER) {
-
-            Long currentAssigneeId = issue.getAssignee() != null
-                    ? issue.getAssignee().getId()
-                    : null;
-
-            Long requestedAssigneeId = request.getAssigneeId();
-
-            if (!java.util.Objects.equals(
-                    currentAssigneeId,
-                    requestedAssigneeId
-            )) {
-
-                throw new ForbiddenException(
-                        "Developers are not allowed to reassign issues"
-                );
-            }
+            issueAuthorizationService.validateDeveloperCanUpdate(
+                    issue,
+                    userId,
+                    request.getAssigneeId()
+            );
         }
 
         // Developer cannot move issue between projects
-        if (user.getRole() == Role.DEVELOPER
-                && !issue.getProject().getId().equals(request.getProjectId())) {
-
-            throw new ForbiddenException(
-                    "Developers are not allowed to move issues between projects"
+        if (user.getRole() == Role.DEVELOPER) {
+            issueAuthorizationService.validateDeveloperCanMoveIssue(
+                    issue,
+                    request.getProjectId()
             );
         }
 
-        // =========================
         // FETCH PROJECT
         // =========================
 
@@ -219,63 +198,49 @@ public class IssueService {
                         new ResourceNotFoundException("Project not found")
                 );
 
-        if (user.getRole() == Role.MANAGER
-                && !project.getOwner().getId().equals(userId)) {
-
-            throw new ForbiddenException(
-                    "You can only move issues to projects you own"
+        if (user.getRole() == Role.MANAGER) {
+            issueAuthorizationService.validateManagerCanMoveIssue(
+                    project,
+                    userId
             );
         }
-        // =========================
+
         // FETCH ASSIGNEE
         // =========================
 
         User assignee = null;
 
         if (request.getAssigneeId() != null) {
-
             assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() ->
                             new ResourceNotFoundException("Assignee not found")
                     );
-
             // Cannot assign to inactive user
             if (!assignee.isActive()) {
-
                 throw new ForbiddenException(
                         "Cannot assign issue to an inactive user"
                 );
             }
         }
 
-        // =========================
         // STORE OLD VALUES
         // =========================
 
         String oldTitle = issue.getTitle();
-
         String oldStatus = issue.getStatus().name();
-
         String oldPriority = issue.getPriority().name();
-
         String oldDescription = issue.getDescription();
-
         String oldProject = issue.getProject().getName();
-
         String oldAssignee = issue.getAssignee() != null
                 ? issue.getAssignee().getName()
                 : null;
 
-        // =========================
         // NEW VALUES
         // =========================
 
         String newTitle = request.getTitle();
-
         String newStatus = request.getStatus().name();
-
         String newPriority = request.getPriority().name();
-
         String newAssignee = assignee != null
                 ? assignee.getName()
                 : null;
@@ -285,13 +250,9 @@ public class IssueService {
         // =========================
 
         issue.setTitle(request.getTitle());
-
         issue.setDescription(request.getDescription());
-
         issue.setStatus(request.getStatus());
-
         issue.setPriority(request.getPriority());
-
         issue.setProject(project);
 
         // Reporter must NOT change during update
@@ -395,17 +356,18 @@ public class IssueService {
                         new ResourceNotFoundException("User not found")
                 );
 
-        if (user.getRole() == Role.DEVELOPER) {
-            throw new ForbiddenException(
-                    "Developers are not allowed to delete issues"
-            );
-        }
+        issueAuthorizationService.validateCanDeleteIssue(
+                issue,
+                user
+        );
 
-        if (user.getRole() == Role.MANAGER
-                && !issue.getProject().getOwner().getId().equals(userId)) {
+        long commentCount = commentRepository.countByIssueId(id);
 
-            throw new ForbiddenException(
-                    "You can only delete issues in projects you own"
+        long historyCount = issueHistoryRepository.countByIssueId(id);
+
+        if (commentCount > 0 || historyCount > 0) {
+            throw new ConflictException(
+                    "Cannot delete an issue that has comments or history"
             );
         }
 
