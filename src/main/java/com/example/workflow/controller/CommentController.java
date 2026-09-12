@@ -1,5 +1,8 @@
 package com.example.workflow.controller;
 
+import com.example.workflow.entity.User;
+import com.example.workflow.security.CustomUserDetails;
+import org.springframework.security.core.Authentication;
 import com.example.workflow.dto.CommentRequest;
 import com.example.workflow.dto.CommentResponse;
 import com.example.workflow.entity.Comment;
@@ -24,11 +27,16 @@ public class CommentController {
     @PostMapping("/issues/{issueId}/comments")
     public ResponseEntity<CommentResponse> createComment(
             @PathVariable Long issueId,
-            @Valid @RequestBody CommentRequest request
+            @Valid @RequestBody CommentRequest request,
+            Authentication authentication
     ) {
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
         Comment comment = commentService.createComment(
                 issueId,
-                request.getUserId(),
+                user.getId(),
                 request.getContent()
         );
 
@@ -54,11 +62,16 @@ public class CommentController {
     @PutMapping("/comments/{commentId}")
     public ResponseEntity<CommentResponse> updateComment(
             @PathVariable Long commentId,
-            @Valid @RequestBody CommentRequest request
+            @Valid @RequestBody CommentRequest request,
+            Authentication authentication
     ) {
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
         Comment comment = commentService.updateComment(
                 commentId,
-                request.getUserId(),
+                user.getId(),
                 request.getContent()
         );
 
@@ -69,9 +82,14 @@ public class CommentController {
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<Void> deleteComment(
             @PathVariable Long commentId,
-            @RequestParam Long userId
+            Authentication authentication
     ) {
-        commentService.deleteComment(commentId, userId);
+
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
+        commentService.deleteComment(commentId, user.getId());
 
         return ResponseEntity.noContent().build();
     }

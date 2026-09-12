@@ -90,13 +90,14 @@ public class UserService {
 
     // Delete user
     public void deleteUser(Long id) {
-
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("User not found")
                 );
 
-        userRepository.delete(user);
+        user.setActive(false);
+
+        userRepository.save(user);
     }
 
     // Convert Entity → DTO

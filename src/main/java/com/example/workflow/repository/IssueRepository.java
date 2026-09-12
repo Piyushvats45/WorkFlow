@@ -9,4 +9,6 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
     List<Issue> findByProjectId(Long projectId);
 
     List<Issue> findByAssigneeId(Long assigneeId);
+
+    long countByProjectId(Long projectId);
 }

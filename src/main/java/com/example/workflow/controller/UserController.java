@@ -2,9 +2,14 @@ package com.example.workflow.controller;
 
 import com.example.workflow.dto.UserRequest;
 import com.example.workflow.dto.UserResponse;
+import com.example.workflow.entity.Role;
+import com.example.workflow.entity.User;
+import com.example.workflow.exception.ForbiddenException;
+import com.example.workflow.security.CustomUserDetails;
 import com.example.workflow.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,8 +27,20 @@ public class UserController {
     // Create user
     @PostMapping
     public ResponseEntity<UserResponse> createUser(
-            @Valid @RequestBody UserRequest request
+            @Valid @RequestBody UserRequest request,
+            Authentication authentication
     ) {
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
+
+        if (user.getRole() != Role.ADMIN) {
+            throw new ForbiddenException(
+                    "Only admins can create users"
+            );
+        }
+
         return ResponseEntity.ok(
                 userService.createUser(request)
         );
@@ -51,8 +68,20 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Long id,
-            @Valid @RequestBody UserRequest request
+            @Valid @RequestBody UserRequest request,
+            Authentication authentication
     ) {
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
+
+        if (user.getRole() != Role.ADMIN) {
+            throw new ForbiddenException(
+                    "Only admins can update users"
+            );
+        }
+
         return ResponseEntity.ok(
                 userService.updateUser(id, request)
         );
@@ -61,8 +90,20 @@ public class UserController {
     // Delete user
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
+        CustomUserDetails userDetails =
+                (CustomUserDetails) authentication.getPrincipal();
+
+        User user = userDetails.getUser();
+
+        if (user.getRole() != Role.ADMIN) {
+            throw new ForbiddenException(
+                    "Only admins can delete users"
+            );
+        }
+
         userService.deleteUser(id);
 
         return ResponseEntity.noContent().build();

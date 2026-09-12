@@ -7,7 +7,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CommentRequest {
-    private Long userId;
 
     @NotBlank(message = "Comment content cannot be empty")
     private String content;

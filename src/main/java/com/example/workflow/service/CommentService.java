@@ -1,5 +1,6 @@
 package com.example.workflow.service;
 
+import com.example.workflow.exception.ForbiddenException;
 import com.example.workflow.entity.Comment;
 import com.example.workflow.entity.Issue;
 import com.example.workflow.entity.User;
@@ -81,7 +82,7 @@ public class CommentService {
 
         // Only the author can update the comment
         if (!comment.getAuthor().getId().equals(userId)) {
-            throw new RuntimeException(
+            throw new ForbiddenException(
                     "You are not allowed to update this comment"
             );
         }
@@ -102,8 +103,8 @@ public class CommentService {
 
         // Only the author can delete the comment
         if (!comment.getAuthor().getId().equals(userId)) {
-            throw new RuntimeException(
-                    "You are not allowed to delete this comment"
+            throw new ForbiddenException(
+                    "You are not allowed to update this comment"
             );
         }
 
