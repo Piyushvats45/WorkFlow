@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -12,13 +12,10 @@ const Login = () => {
     e.preventDefault();
 
     try {
-      const response = await axios.post(
-        "http://localhost:8080/api/auth/login",
-        {
-          email: email,
-          password: password,
-        }
-      );
+      const response = await api.post("/auth/login", {
+        email,
+        password,
+      });
 
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("user", JSON.stringify({
@@ -90,7 +87,7 @@ const Login = () => {
       </div>
     </div>
   );
-  
+
 }
 
 export default Login
