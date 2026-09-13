@@ -1,0 +1,26 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node / React
+node_modules/
+Frontend/node_modules/
+Frontend/dist/
+Frontend/build/
+
+# Java / Spring Boot / Maven
+
+Backend/target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+
+# Logs
+*.log
