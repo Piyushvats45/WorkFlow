@@ -188,7 +188,8 @@ public class ProjectService {
                 project.getName(),
                 project.getDescription(),
                 project.getOwner().getId(),
-                project.getOwner().getName()
+                project.getOwner().getName(),
+                issueRepository.countByProjectId(project.getId())
         );
     }
 

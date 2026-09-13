@@ -13,4 +13,5 @@ public class ProjectResponse {
 
     private Long ownerId;
     private String ownerName;
+    private long issueCount;
 }
