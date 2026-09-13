@@ -3,7 +3,6 @@ package com.example.workflow.service;
 import com.example.workflow.dto.ProjectRequest;
 import com.example.workflow.dto.ProjectResponse;
 import com.example.workflow.entity.Project;
-import com.example.workflow.entity.Role;
 import com.example.workflow.entity.User;
 import com.example.workflow.exception.ConflictException;
 import com.example.workflow.exception.ForbiddenException;

@@ -2,9 +2,7 @@ package com.example.workflow.controller;
 
 import com.example.workflow.dto.UserRequest;
 import com.example.workflow.dto.UserResponse;
-import com.example.workflow.entity.Role;
 import com.example.workflow.entity.User;
-import com.example.workflow.exception.ForbiddenException;
 import com.example.workflow.security.CustomUserDetails;
 import com.example.workflow.service.UserAuthorizationService;
 import com.example.workflow.service.UserService;
