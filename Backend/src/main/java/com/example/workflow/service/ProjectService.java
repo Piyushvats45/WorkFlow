@@ -4,9 +4,10 @@ import com.example.workflow.dto.ProjectRequest;
 import com.example.workflow.dto.ProjectResponse;
 import com.example.workflow.entity.Project;
 import com.example.workflow.entity.User;
-import com.example.workflow.exception.ConflictException;
 import com.example.workflow.exception.ForbiddenException;
 import com.example.workflow.exception.ResourceNotFoundException;
+import com.example.workflow.repository.CommentRepository;
+import com.example.workflow.repository.IssueHistoryRepository;
 import com.example.workflow.repository.IssueRepository;
 import com.example.workflow.repository.ProjectRepository;
 import com.example.workflow.repository.UserRepository;
@@ -22,17 +23,23 @@ public class ProjectService {
     private final UserRepository userRepository;
     private final IssueRepository issueRepository;
     private final ProjectAuthorizationService projectAuthorizationService;
+    private final CommentRepository commentRepository;
+    private final IssueHistoryRepository issueHistoryRepository;
 
     public ProjectService(
             ProjectRepository projectRepository,
             UserRepository userRepository,
             IssueRepository issueRepository,
-            ProjectAuthorizationService projectAuthorizationService
+            ProjectAuthorizationService projectAuthorizationService,
+            CommentRepository commentRepository,
+            IssueHistoryRepository issueHistoryRepository
     ) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.issueRepository = issueRepository;
         this.projectAuthorizationService = projectAuthorizationService;
+        this.commentRepository = commentRepository;
+        this.issueHistoryRepository = issueHistoryRepository;
     }
 
     // Create project
@@ -112,32 +119,43 @@ public class ProjectService {
     }
 
     // Delete project by Id
-    public void deleteProject(Long id, Long userId) {
+    @Transactional
+public void deleteProject(Long id, Long userId) {
 
-        Project project = projectRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Project not found")
-                );
-        User user = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found")
-                );
-
-        // AUTHORIZATION
-        projectAuthorizationService.validateCanDeleteProject(
-                project,
-                user
-        );
-
-        // CHECK ISSUES
-        long issueCount = issueRepository.countByProjectId(id);
-        if (issueCount > 0) {
-            throw new ConflictException(
-                    "Cannot delete a project that contains issues"
+    Project project = projectRepository.findById(id)
+            .orElseThrow(() ->
+                    new ResourceNotFoundException("Project not found")
             );
-        }
-        projectRepository.delete(project);
+
+    User user = userRepository.findById(userId)
+            .orElseThrow(() ->
+                    new ResourceNotFoundException("User not found")
+            );
+
+    // Authorization
+    projectAuthorizationService.validateCanDeleteProject(
+            project,
+            user
+    );
+
+    // Get all issues belonging to the project
+    List<com.example.workflow.entity.Issue> issues =
+            issueRepository.findByProjectId(id);
+
+    // Delete related comments and history first
+    for (com.example.workflow.entity.Issue issue : issues) {
+
+        commentRepository.deleteByIssueId(issue.getId());
+
+        issueHistoryRepository.deleteByIssueId(issue.getId());
     }
+
+    // Delete issues
+    issueRepository.deleteAll(issues);
+
+    // Finally delete project
+    projectRepository.delete(project);
+}
 
     @Transactional
     public ProjectResponse transferOwnership(

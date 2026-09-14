@@ -14,6 +14,7 @@ const CreateIssue = () => {
     const [users, setUsers] = useState([]);
     const [assigneeId, setAssigneeId] = useState("");
 
+    const [error, setError] = useState("");
     useEffect(() => {
         const fetchUsers = async () => {
             try {
@@ -28,6 +29,7 @@ const CreateIssue = () => {
     }, []);
 
     const handleCreateIssue = async () => {
+        setError("");
         try {
             const response = await api.post("/issues", {
                 title: title,
@@ -43,6 +45,15 @@ const CreateIssue = () => {
             navigate(`/dashboard/projects/${projectId}`);
         } catch (error) {
             console.error("Failed to create issue:", error);
+
+            if (error.response?.status === 403) {
+                setError("You are not allowed to create issues in this project.");
+            } else {
+                setError(
+                    error.response?.data?.message ||
+                    "Failed to create issue."
+                );
+            }
         }
     };
 
@@ -150,6 +161,11 @@ const CreateIssue = () => {
                         ))}
                     </select>
                 </div>
+                {error && (
+                    <div className="mt-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                        {error}
+                    </div>
+                )}
 
                 <button
                     onClick={handleCreateIssue}

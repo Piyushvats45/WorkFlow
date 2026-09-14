@@ -10,4 +10,5 @@ public interface IssueHistoryRepository extends JpaRepository<IssueHistory, Long
     List<IssueHistory> findByIssueIdOrderByCreatedAtAsc(Long issueId);
 
     long countByIssueId(Long issueId);
+    void deleteByIssueId(Long issueId);
 }

@@ -15,16 +15,14 @@ public class IssueAuthorizationService {
     public void validateDeveloperCanUpdate(
             Issue issue,
             Long userId,
-            Long requestedAssigneeId
-    ) {
+            Long requestedAssigneeId) {
 
         // Developer must be assigned to the issue
         if (issue.getAssignee() == null
                 || !issue.getAssignee().getId().equals(userId)) {
 
             throw new ForbiddenException(
-                    "Developers can only update issues assigned to them"
-            );
+                    "Developers can only update issues assigned to them");
         }
 
         // Developer cannot reassign the issue
@@ -32,72 +30,69 @@ public class IssueAuthorizationService {
 
         if (!Objects.equals(
                 currentAssigneeId,
-                requestedAssigneeId
-        )) {
+                requestedAssigneeId)) {
 
             throw new ForbiddenException(
-                    "Developers are not allowed to reassign issues"
-            );
+                    "Developers are not allowed to reassign issues");
         }
     }
 
     public void validateDeveloperCanMoveIssue(
             Issue issue,
-            Long requestedProjectId
-    ) {
+            Long requestedProjectId) {
         if (!issue.getProject().getId().equals(requestedProjectId)) {
             throw new ForbiddenException(
-                    "Developers are not allowed to move issues between projects"
-            );
+                    "Developers are not allowed to move issues between projects");
         }
     }
 
     public void validateManagerCanUpdate(
             Issue issue,
-            Long userId
-    ) {
+            Long userId) {
         if (!issue.getProject().getOwner().getId().equals(userId)) {
             throw new ForbiddenException(
-                    "You can only update issues in projects you own"
-            );
+                    "You can only update issues in projects you own");
         }
     }
 
     public void validateManagerCanMoveIssue(
             Project targetProject,
-            Long userId
-    ) {
+            Long userId) {
         if (!targetProject.getOwner().getId().equals(userId)) {
             throw new ForbiddenException(
-                    "You can only move issues to projects you own"
-            );
+                    "You can only move issues to projects you own");
         }
     }
 
     public void validateCanDeleteIssue(
             Issue issue,
-            User user
-    ) {
+            User user) {
         if (user.getRole() == Role.DEVELOPER) {
             throw new ForbiddenException(
-                    "Developers are not allowed to delete issues"
-            );
+                    "Developers are not allowed to delete issues");
         }
 
         if (user.getRole() == Role.MANAGER
                 && !issue.getProject().getOwner().getId().equals(user.getId())) {
 
             throw new ForbiddenException(
-                    "You can only delete issues in projects you own"
-            );
+                    "You can only delete issues in projects you own");
         }
     }
 
-    public void validateCanCreateIssue(User user) {
+    public void validateCanCreateIssue(
+            User user,
+            Project project) {
         if (user.getRole() == Role.DEVELOPER) {
             throw new ForbiddenException(
-                    "Developers are not allowed to create issues"
-            );
+                    "Developers are not allowed to create issues");
+        }
+
+        if (user.getRole() == Role.MANAGER
+                && !project.getOwner().getId().equals(user.getId())) {
+
+            throw new ForbiddenException(
+                    "Managers can only create issues in projects they own");
         }
     }
 }

@@ -52,7 +52,10 @@ public class IssueService {
                         new ResourceNotFoundException("Reporter not found")
                 );
 
-        issueAuthorizationService.validateCanCreateIssue(reporter);
+        issueAuthorizationService.validateCanCreateIssue(
+                reporter,
+                project
+        );
 
         User assignee = null;
 

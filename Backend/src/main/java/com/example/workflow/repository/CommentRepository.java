@@ -9,4 +9,5 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     List<Comment> findByIssueIdOrderByCreatedAtAsc(Long issueId);
 
     long countByIssueId(Long issueId);
+    void deleteByIssueId(Long issueId);
 }
