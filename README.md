@@ -7,14 +7,9 @@ WorkFlow allows teams to manage projects, create and track issues, assign work t
 ---
 
 ## Live Demo
+ 
+https://work-flow-eight-olive.vercel.app/login
 
-**Frontend:**  
-https://workflow-production-1d30.up.railway.app
-
-**Backend API:**  
-https://workflow-production-e7cd.up.railway.app
-
-> The application is deployed using Railway with a separate frontend, backend, and MySQL database.
 
 ---
 
